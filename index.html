@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sky Pig Shooter</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+    background: #000;
+}
+
+#gameCanvas {
+    display: block;
+    cursor: none;
+}
+
+#crosshair {
+    position: absolute;
+    pointer-events: none;
+    z-index: 10;
+    transform: translate(-50%, -50%);
+}
+
+.crosshair-default { width: 30px; height: 30px; }
+.crosshair-dot { width: 6px; height: 6px; }
+.crosshair-cross { width: 40px; height: 40px; }
+.crosshair-circle { width: 50px; height: 50px; }
+
+.crosshair-line {
+    position: absolute;
+    background: white;
+}
+
+.crosshair-h {
+    width: 100%;
+    height: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.crosshair-v {
+    width: 2px;
+    height: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.crosshair-dot-center {
+    width: 100%;
+    height: 100%;
+    background: white;
+    border-radius: 50%;
+}
+
+.crosshair-circle-ring {
+    width: 100%;
+    height: 100%;
+    border: 2px solid white;
+    border-radius: 50%;
+}
+
+.crosshair-green { background: #00ff00 !important; border-color: #00ff00 !important; }
+.crosshair-red { background: #ff0000 !important; border-color: #ff0000 !important; }
+.crosshair-white { background: #ffffff !important; border-color: #ffffff !important; }
+.crosshair-yellow { background: #ffff00 !important; border-color: #ffff00 !important; }
+
+#hud {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    color: white;
+    font-size: 20px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+    z-index: 5;
+    font-family: 'Courier New', monospace;
+}
+
+#hud div {
+    margin: 5px 0;
+    background: rgba(0, 0, 0, 0.7);
+    padding: 8px 12px;
+    border-radius: 5px;
+    border: 1px solid rgba(255,255,255,0.2);
+}
+
+.hearts {
+    font-size: 32px;
+    display: flex;
+    gap: 5px;
+}
+
+.heart {
+    color: #ff0000;
+    text-shadow: 0 0 10px #ff0000;
+}
+
+.heart.lost {
+    color: #333;
+    text-shadow: none;
+}
+
+#pigHud {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    color: white;
+    font-size: 24px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+    z-index: 5;
+    font-family: 'Courier New', monospace;
+    display: none;
+}
+
+#pigHud div {
+    margin: 5px 0;
+    background: rgba(255, 105, 180, 0.8);
+    padding: 8px 12px;
+    border-radius: 5px;
+    border: 2px solid #ff69b4;
+}
+
+.screen-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.95);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 30;
+    overflow-y: auto;
+    padding: 20px;
+}
+
+.modal {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    padding: 40px;
+    border-radius: 20px;
+    border: 3px solid #00ff88;
+    max-width: 700px;
+    width: 100%;
+    box-shadow: 0 0 50px rgba(0, 255, 136, 0.3);
+}
+
+h1 {
+    color: #00ff88;
+    font-size: 48px;
+    margin-bottom: 30px;
+    text-align: center;
+    text-shadow: 0 0 20px #00ff88;
+}
+
+h2 {
+    color: #00ff88;
+    font-size: 32px;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.btn {
+    padding: 15px 35px;
+    font-size: 18px;
+    font-weight: bold;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-transform: uppercase;
+    margin: 10px;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #00ff88 0%, #00d9ff 100%);
+    color: #000;
+}
+
+.btn-primary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 20px rgba(0, 255, 136, 0.5);
+}
+
+.btn-secondary {
+    background: linear-gradient(135deg, #ff6b6b 0%, #ff8787 100%);
+    color: white;
+}
+
+.btn-secondary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 20px rgba(255, 107, 107, 0.5);
+}
+
+.btn-settings {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+}
+
+.btn-settings:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.mode-selection {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin: 30px 0;
+}
+
+.mode-card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    border-radius: 15px;
+    padding: 30px;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-align: center;
+    width: 250px;
+}
+
+.mode-card:hover {
+    border-color: #00ff88;
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(0, 255, 136, 0.3);
+}
+
+.mode-card.selected {
+    border-color: #00ff88;
+    background: rgba(0, 255, 136, 0.1);
+}
+
+.mode-card i {
+    font-size: 64px;
+    color: #00ff88;
+    margin-bottom: 15px;
+}
+
+.mode-card h3 {
+    color: white;
+    font-size: 24px;
+    margin-bottom: 10px;
+}
+
+.mode-card p {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 14px;
+}
+
+.setting-group {
+    margin: 20px 0;
+    text-align: left;
+}
+
+.setting-group label {
+    color: #00ff88;
+    font-size: 16px;
+    font-weight: bold;
+    display: block;
+    margin-bottom: 10px;
+}
+
+.setting-group select,
+.setting-group input[type="range"] {
+    width: 100%;
+    padding: 10px;
+    font-size: 16px;
+    background: rgba(0, 0, 0, 0.5);
+    color: white;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.setting-group input[type="range"] {
+    padding: 0;
+    height: 30px;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.level-select {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin: 20px 0;
+    max-height: 400px;
+    overflow-y: auto;
+    padding: 10px;
+}
+
+.level-btn {
+    padding: 15px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 10px;
+    color: white;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.level-btn:hover {
+    background: rgba(0, 255, 136, 0.2);
+    border-color: #00ff88;
+}
+
+.level-btn.locked {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.level-btn.completed {
+    background: rgba(0, 255, 136, 0.3);
+    border-color: #00ff88;
+}
+
+.level-btn.completed::after {
+    content: " ✓";
+}
+
+#bossBar {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px;
+    text-align: center;
+    display: none;
+    z-index: 25;
+}
+
+#bossBar h2 {
+    color: #ff6b6b;
+    font-size: 36px;
+    margin-bottom: 20px;
+    text-shadow: 0 0 20px #ff6b6b;
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+}
+
+.spam-indicator {
+    font-size: 24px;
+    color: white;
+    margin: 10px 0;
+    animation: blink 0.5s infinite;
+}
+
+@keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.progress-bar {
+    width: 100%;
+    height: 50px;
+    background: rgba(0, 0, 0, 0.9);
+    border: 4px solid white;
+    border-radius: 15px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 0 30px rgba(255, 255, 255, 0.5);
+}
+
+.progress-fill {
+    height: 100%;
+    transition: width 0.1s;
+    position: absolute;
+    top: 0;
+}
+
+.player-progress {
+    background: linear-gradient(90deg, #00ff88 0%, #00d9ff 100%);
+    left: 0;
+    box-shadow: 0 0 20px #00ff88;
+}
+
+.enemy-progress {
+    background: linear-gradient(90deg, #ff6b6b 0%, #ff8787 100%);
+    right: 0;
+    box-shadow: 0 0 20px #ff6b6b;
+}
+
+.battle-labels {
+    color: white;
+    margin-top: 15px;
+    font-size: 20px;
+    display: flex;
+    justify-content: space-between;
+    font-weight: bold;
+}
+
+@media (max-width: 768px) {
+    .mode-selection {
+        flex-direction: column;
+    }
+    
+    .level-select {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    
+    #bossBar {
+        width: 90%;
+    }
+}
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    
+    <div id="crosshair" class="crosshair-default">
+        <div class="crosshair-line crosshair-h"></div>
+        <div class="crosshair-line crosshair-v"></div>
+    </div>
+    
+    <div id="hud">
+        <div class="hearts" id="heartsContainer">
+            <span class="heart">❤️</span>
+            <span class="heart">❤️</span>
+            <span class="heart">❤️</span>
+        </div>
+        <div>🎯 SCORE: <span id="score">0</span></div>
+        <div>🔫 AMMO: <span id="ammo">25</span> / <span id="maxAmmo">25</span></div>
+        <div>⏱️ TIME: <span id="timer">90</span>s</div>
+    </div>
+    
+    <div id="pigHud">
+        <div>🐷 LEVEL: <span id="currentLevel">1</span></div>
+        <div>❤️ HEALTH: <span id="pigHealth">100</span></div>
+        <div>📍 DISTANCE: <span id="distance">0</span>m</div>
+    </div>
+    
+    <div id="bossBar">
+        <h2>⚔️ FINAL SHOWDOWN! ⚔️</h2>
+        <div class="spam-indicator">⌨️ SPAM SPACEBAR FASTER! ⌨️</div>
+        <div class="progress-bar">
+            <div class="progress-fill player-progress" id="playerBar" style="width: 50%"></div>
+            <div class="progress-fill enemy-progress" id="enemyBar" style="width: 50%"></div>
+        </div>
+        <div class="battle-labels">
+            <span>🐷 YOU: <span id="playerProgress">50</span>%</span>
+            <span>HUNTER: <span id="enemyProgress">50</span>% 🎯</span>
+        </div>
+    </div>
+    
+    <div id="mainMenu" class="screen-overlay">
+        <div class="modal">
+            <h1>🎮 SKY PIG SHOOTER 🐷</h1>
+            <h2>Choose Your Character</h2>
+            
+            <div class="mode-selection">
+                <div class="mode-card" id="humanCard">
+                    <i class="fas fa-crosshairs"></i>
+                    <h3>HUNTER</h3>
+                    <p>Shoot pigs from the sky. Don't let 3 escape!</p>
+                </div>
+                
+                <div class="mode-card" id="pigCard">
+                    <i class="fas fa-piggy-bank"></i>
+                    <h3>PIG</h3>
+                    <p>Dodge obstacles and fight the hunter in 25 levels!</p>
+                </div>
+            </div>
+            
+            <div style="text-align: center; margin-top: 30px;">
+                <button class="btn btn-primary" id="playBtn">PLAY</button>
+                <button class="btn btn-settings" id="settingsBtn"><i class="fas fa-cog"></i> SETTINGS</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="settingsMenu" class="screen-overlay hidden">
+        <div class="modal">
+            <h2><i class="fas fa-cog"></i> SETTINGS</h2>
+            
+            <div id="humanSettings">
+                <h3 style="color: #00d9ff; margin: 20px 0;">Hunter Settings</h3>
+                
+                <div class="setting-group">
+                    <label for="difficulty">🎮 DIFFICULTY</label>
+                    <select id="difficulty">
+                        <option value="easy">Easy - Slow pigs</option>
+                        <option value="normal" selected>Normal - Balanced</option>
+                        <option value="hard">Hard - Fast pigs</option>
+                        <option value="extreme">Extreme - Expert mode</option>
+                    </select>
+                </div>
+                
+                <div class="setting-group">
+                    <label for="crosshairStyle">🎯 CROSSHAIR STYLE</label>
+                    <select id="crosshairStyle">
+                        <option value="default">Default Cross</option>
+                        <option value="dot">Dot</option>
+                        <option value="cross">Large Cross</option>
+                        <option value="circle">Circle</option>
+                    </select>
+                </div>
+                
+                <div class="setting-group">
+                    <label for="crosshairColor">🎨 CROSSHAIR COLOR</label>
+                    <select id="crosshairColor">
+                        <option value="white">White</option>
+                        <option value="green">Green</option>
+                        <option value="red">Red</option>
+                        <option value="yellow">Yellow</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div id="pigSettings">
+                <h3 style="color: #ff69b4; margin: 20px 0;">Pig Settings</h3>
+                
+                <div class="setting-group">
+                    <label for="pigDifficulty">🎮 DIFFICULTY</label>
+                    <select id="pigDifficulty">
+                        <option value="easy">Easy - Fewer obstacles</option>
+                        <option value="normal" selected>Normal - Balanced</option>
+                        <option value="hard">Hard - More obstacles</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div style="text-align: center; margin-top: 30px;">
+                <button class="btn btn-primary" id="saveSettingsBtn">SAVE</button>
+                <button class="btn btn-secondary" id="backToMenuBtn">BACK</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="levelSelect" class="screen-overlay hidden">
+        <div class="modal">
+            <h2>🐷 SELECT LEVEL</h2>
+            <div class="level-select" id="levelGrid"></div>
+            <div style="text-align: center; margin-top: 20px;">
+                <button class="btn btn-secondary" id="backFromLevelBtn">BACK</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="gameOver" class="screen-overlay hidden">
+        <div class="modal">
+            <h2 id="gameOverTitle">MISSION COMPLETE!</h2>
+            <div id="gameOverStats"></div>
+            <div style="text-align: center; margin-top: 30px;">
+                <button class="btn btn-primary" id="restartBtn">RETRY</button>
+                <button class="btn btn-secondary" id="mainMenuBtn">MAIN MENU</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="levelComplete" class="screen-overlay hidden">
+        <div id="levelCompleteContent" class="modal">
+            <h2 style="color: #00ff88;">🎉 LEVEL COMPLETE! 🎉</h2>
+            <p style="font-size: 24px; margin: 20px 0; color: white;">Level <span id="completedLevel">1</span> Completed!</p>
+            <div style="text-align: center; margin-top: 30px;">
+                <button class="btn btn-primary" id="nextLevelBtn">NEXT LEVEL</button>
+                <button class="btn btn-secondary" id="levelMenuBtn">LEVEL SELECT</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+let gameMode = null;
+let currentLevel = 1;
+let unlockedLevels = 1;
+
+let settings = {
+    difficulty: 'normal',
+    crosshairStyle: 'default',
+    crosshairColor: 'white',
+    pigDifficulty: 'normal'
+};
+
+const humanDifficultyConfig = {
+    easy: { timeLimit: 120, pigSpeed: 0.6, ammo: 30, spawnMultiplier: 0.7 },
+    normal: { timeLimit: 90, pigSpeed: 1.0, ammo: 25, spawnMultiplier: 1.0 },
+    hard: { timeLimit: 60, pigSpeed: 1.5, ammo: 20, spawnMultiplier: 1.3 },
+    extreme: { timeLimit: 45, pigSpeed: 2.0, ammo: 15, spawnMultiplier: 1.6 }
+};
+
+const pigDifficultyConfig = {
+    easy: { obstacleFrequency: 0.012, obstacleSpeed: 2.5 },
+    normal: { obstacleFrequency: 0.018, obstacleSpeed: 3.5 },
+    hard: { obstacleFrequency: 0.025, obstacleSpeed: 4.5 }
+};
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let humanState = {
+    score: 0,
+    ammo: 25,
+    maxAmmo: 25,
+    timeLeft: 90,
+    pigs: [],
+    isPlaying: false,
+    hearts: 3,
+    escapedPigs: 0
+};
+
+let pigState = {
+    pigX: canvas.width / 2,
+    pigY: canvas.height / 2,
+    pigVelX: 0,
+    pigVelY: 0,
+    health: 100,
+    distance: 0,
+    obstacles: [],
+    isPlaying: false,
+    levelDistance: 1000,
+    isBossFight: false,
+    bossProgress: 50,
+    enemySpamRate: 0,
+    lastSpamTime: 0
+};
+
+let keys = {};
+
+class FallingPig {
+    constructor() {
+        this.x = Math.random() * (canvas.width - 100) + 50;
+        this.y = -50 - Math.random() * 200;
+        this.size = 35 + Math.random() * 25;
+        
+        const config = humanDifficultyConfig[settings.difficulty];
+        this.speed = (1.5 + Math.random() * 2) * config.pigSpeed;
+        this.dx = (Math.random() - 0.5) * 1.5;
+        this.rotation = 0;
+        this.rotationSpeed = (Math.random() - 0.5) * 0.08;
+    }
+
+    update() {
+        this.y += this.speed;
+        this.x += this.dx;
+        this.rotation += this.rotationSpeed;
+
+        if (this.x < 50) this.dx = Math.abs(this.dx);
+        if (this.x > canvas.width - 50) this.dx = -Math.abs(this.dx);
+    }
+
+    draw() {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rotation);
+
+        ctx.fillStyle = '#FFB6C1';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, this.size, this.size * 0.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#FF69B4';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFC0CB';
+        ctx.beginPath();
+        ctx.ellipse(this.size * 0.6, 0, this.size * 0.3, this.size * 0.25, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'black';
+        ctx.beginPath();
+        ctx.arc(-this.size * 0.2, -this.size * 0.3, 4, 0, Math.PI * 2);
+        ctx.arc(-this.size * 0.2, this.size * 0.3, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#FFB6C1';
+        ctx.beginPath();
+        ctx.moveTo(-this.size * 0.7, -this.size * 0.5);
+        ctx.lineTo(-this.size * 0.9, -this.size * 0.9);
+        ctx.lineTo(-this.size * 0.5, -this.size * 0.7);
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    isOffScreen() {
+        return this.y > canvas.height + 100;
+    }
+
+    isHit(mouseX, mouseY) {
+        const distance = Math.sqrt((mouseX - this.x) ** 2 + (mouseY - this.y) ** 2);
+        return distance < this.size;
+    }
+}
+
+class Obstacle {
+    constructor(y) {
+        this.x = Math.random() * (canvas.width - 120) + 60;
+        this.y = y || -100;
+        this.width = 50 + Math.random() * 40;
+        this.height = 50 + Math.random() * 40;
+        this.type = Math.floor(Math.random() * 4);
+        this.speed = pigDifficultyConfig[settings.pigDifficulty].obstacleSpeed;
+        this.rotation = Math.random() * Math.PI * 2;
+        this.rotationSpeed = (Math.random() - 0.5) * 0.05;
+    }
+
+    update() {
+        this.y += this.speed;
+        this.rotation += this.rotationSpeed;
+    }
+
+    draw() {
+        ctx.save();
+        ctx.translate(this.x + this.width / 2, this.y + this.height / 2);
+        ctx.rotate(this.rotation);
+        
+        if (this.type === 0) {
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(-this.width / 2, -this.height / 2, this.width, this.height);
+            ctx.strokeStyle = '#654321';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(-this.width / 2, -this.height / 2, this.width, this.height);
+        } else if (this.type === 1) {
+            ctx.fillStyle = '#444';
+            ctx.beginPath();
+            ctx.arc(0, 0, this.width / 2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            for (let i = 0; i < 8; i++) {
+                const angle = (Math.PI * 2 / 8) * i;
+                ctx.fillStyle = '#666';
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(angle) * this.width / 2, Math.sin(angle) * this.width / 2);
+                ctx.lineTo(Math.cos(angle) * this.width * 0.8, Math.sin(angle) * this.width * 0.8);
+                ctx.lineTo(Math.cos(angle + 0.3) * this.width / 2, Math.sin(angle + 0.3) * this.width / 2);
+                ctx.closePath();
+                ctx.fill();
+            }
+        } else if (this.type === 2) {
+            ctx.fillStyle = '#2c3e50';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, this.width / 2, this.height / 3, 0, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            ctx.fillStyle = '#c19a6b';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, this.width / 2, this.height / 2, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        ctx.restore();
+    }
+
+    collidesWith(px, py, size) {
+        const dx = px - (this.x + this.width / 2);
+        const dy = py - (this.y + this.height / 2);
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        return distance < (size + this.width / 2);
+    }
+}
+
+const levelConfigs = [];
+for (let i = 1; i <= 25; i++) {
+    levelConfigs.push({
+        level: i,
+        distance: 800 + (i * 80)
+    });
+}
+
+function initLevelGrid() {
+    const grid = document.getElementById('levelGrid');
+    grid.innerHTML = '';
+    
+    for (let i = 1; i <= 25; i++) {
+        const btn = document.createElement('button');
+        btn.className = 'level-btn';
+        btn.textContent = `Level ${i}`;
+        
+        if (i > unlockedLevels) {
+            btn.classList.add('locked');
+            btn.disabled = true;
+        } else if (i < unlockedLevels) {
+            btn.classList.add('completed');
+        }
+        
+        btn.addEventListener('click', () => {
+            if (i <= unlockedLevels) {
+                currentLevel = i;
+                startPigMode();
+            }
+        });
+        
+        grid.appendChild(btn);
+    }
+}
+
+let clouds = [];
+function initClouds() {
+    clouds = [];
+    for (let i = 0; i < 8; i++) {
+        clouds.push({
+            x: Math.random() * canvas.width * 2,
+            y: Math.random() * canvas.height * 0.7,
+            size: 60 + Math.random() * 80,
+            speed: 0.15 + Math.random() * 0.25
+        });
+    }
+}
+
+function drawClouds() {
+    clouds.forEach(cloud => {
+        cloud.x += cloud.speed;
+        if (cloud.x > canvas.width * 2) cloud.x = -200;
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+        ctx.beginPath();
+        ctx.arc(cloud.x, cloud.y, cloud.size, 0, Math.PI * 2);
+        ctx.arc(cloud.x + cloud.size * 0.5, cloud.y, cloud.size * 0.7, 0, Math.PI * 2);
+        ctx.arc(cloud.x + cloud.size, cloud.y, cloud.size * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+    });
+}
+
+function drawSkyBackground() {
+    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    gradient.addColorStop(0, '#87CEEB');
+    gradient.addColorStop(0.7, '#E0F6FF');
+    gradient.addColorStop(1, '#90EE90');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+
+function spawnPig() {
+    const config = humanDifficultyConfig[settings.difficulty];
+    const spawnChance = 0.02 * config.spawnMultiplier;
+    
+    if (humanState.isPlaying && Math.random() < spawnChance) {
+        humanState.pigs.push(new FallingPig());
+    }
+}
+
+function updateHumanMode() {
+    if (!humanState.isPlaying) return;
+
+    for (let i = humanState.pigs.length - 1; i >= 0; i--) {
+        humanState.pigs[i].update();
+        
+        if (humanState.pigs[i].isOffScreen()) {
+            humanState.pigs.splice(i, 1);
+            humanState.hearts--;
+            updateHearts();
+            
+            if (humanState.hearts <= 0) {
+                endHumanGame();
+            }
+        }
+    }
+    
+    spawnPig();
+}
+
+function drawHumanMode() {
+    drawSkyBackground();
+    drawClouds();
+    humanState.pigs.forEach(pig => pig.draw());
+}
+
+function updateHearts() {
+    const hearts = document.querySelectorAll('.heart');
+    hearts.forEach((heart, index) => {
+        if (index >= humanState.hearts) {
+            heart.classList.add('lost');
+        } else {
+            heart.classList.remove('lost');
+        }
+    });
+}
+
+function updateHumanHUD() {
+    document.getElementById('score').textContent = humanState.score;
+    document.getElementById('ammo').textContent = humanState.ammo;
+    document.getElementById('maxAmmo').textContent = humanState.maxAmmo;
+    document.getElementById('timer').textContent = humanState.timeLeft;
+    updateHearts();
+}
+
+function drawPlayerPig() {
+    const size = 35;
+    ctx.save();
+    ctx.translate(pigState.pigX, pigState.pigY);
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+    ctx.beginPath();
+    ctx.ellipse(5, 5, size + 2, (size * 0.8) + 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#FFB6C1';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, size, size * 0.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#FF69B4';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = '#FFC0CB';
+    ctx.beginPath();
+    ctx.ellipse(size * 0.6, 0, size * 0.3, size * 0.25, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#FF69B4';
+    ctx.beginPath();
+    ctx.arc(size * 0.7, -5, 3, 0, Math.PI * 2);
+    ctx.arc(size * 0.7, 5, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'black';
+    ctx.beginPath();
+    ctx.arc(-size * 0.2, -size * 0.3, 5, 0, Math.PI * 2);
+    ctx.arc(-size * 0.2, size * 0.3, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#FFB6C1';
+    ctx.beginPath();
+    ctx.moveTo(-size * 0.7, -size * 0.5);
+    ctx.lineTo(-size * 0.9, -size * 0.9);
+    ctx.lineTo(-size * 0.5, -size * 0.7);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(-size * 0.7, size * 0.5);
+    ctx.lineTo(-size * 0.9, size * 0.9);
+    ctx.lineTo(-size * 0.5, size * 0.7);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+function updatePigMode() {
+    if (!pigState.isPlaying) return;
+
+    if (pigState.isBossFight) {
+        updateBossFight();
+        return;
+    }
+
+    const speed = 5;
+    if (keys['w'] || keys['ArrowUp']) pigState.pigVelY = -speed;
+    else if (keys['s'] || keys['ArrowDown']) pigState.pigVelY = speed;
+    else pigState.pigVelY *= 0.85;
+    
+    if (keys['a'] || keys['ArrowLeft']) pigState.pigVelX = -speed;
+    else if (keys['d'] || keys['ArrowRight']) pigState.pigVelX = speed;
+    else pigState.pigVelX *= 0.85;
+
+    pigState.pigX += pigState.pigVelX;
+    pigState.pigY += pigState.pigVelY;
+
+    pigState.pigX = Math.max(50, Math.min(canvas.width - 50, pigState.pigX));
+    pigState.pigY = Math.max(50, Math.min(canvas.height - 50, pigState.pigY));
+
+    pigState.distance += 1.5;
+
+    const config = pigDifficultyConfig[settings.pigDifficulty];
+    if (Math.random() < config.obstacleFrequency) {
+        pigState.obstacles.push(new Obstacle());
+    }
+
+    pigState.obstacles.forEach(obs => obs.update());
+    pigState.obstacles = pigState.obstacles.filter(obs => obs.y < canvas.height + 100);
+
+    pigState.obstacles.forEach(obs => {
+        if (obs.collidesWith(pigState.pigX, pigState.pigY, 35)) {
+            pigState.health -= 15;
+            pigState.obstacles = pigState.obstacles.filter(o => o !== obs);
+            
+            canvas.style.filter = 'brightness(0.5) saturate(0)';
+            setTimeout(() => {
+                canvas.style.filter = 'brightness(1) saturate(1)';
+            }, 100);
+            
+            if (pigState.health <= 0) {
+                endPigGame(false);
+            }
+        }
+    });
+
+    const levelConfig = levelConfigs[currentLevel - 1];
+    if (pigState.distance >= levelConfig.distance) {
+        startBossFight();
+    }
+
+    updatePigHUD();
+}
+
+function drawPigMode() {
+    drawSkyBackground();
+    drawClouds();
+    
+    pigState.obstacles.forEach(obs => obs.draw());
+    drawPlayerPig();
+    
+    const levelConfig = levelConfigs[currentLevel - 1];
+    const progressWidth = (pigState.distance / levelConfig.distance) * canvas.width;
+    ctx.fillStyle = 'rgba(0, 255, 136, 0.8)';
+    ctx.fillRect(0, canvas.height - 15, progressWidth, 15);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(0, canvas.height - 15, canvas.width, 15);
+}
+
+function updatePigHUD() {
+    document.getElementById('currentLevel').textContent = currentLevel;
+    document.getElementById('pigHealth').textContent = Math.max(0, Math.floor(pigState.health));
+    document.getElementById('distance').textContent = Math.floor(pigState.distance);
+}
+
+function startBossFight() {
+    pigState.isBossFight = true;
+    pigState.bossProgress = 50;
+    // Easier early levels: starts at 0.15, increases by 0.015 per level
+    pigState.enemySpamRate = 0.15 + (currentLevel * 0.015);
+    document.getElementById('bossBar').style.display = 'block';
+    pigState.obstacles = [];
+    updateBossBar();
+}
+
+function updateBossFight() {
+    if (Math.random() < pigState.enemySpamRate) {
+        // Hunter pushes back less (0.5 instead of 0.8)
+        pigState.bossProgress = Math.max(0, pigState.bossProgress - 0.5);
+    }
+
+    if (Date.now() - pigState.lastSpamTime > 200) {
+        // Slower decay (0.1 instead of 0.15)
+        pigState.bossProgress = Math.max(0, pigState.bossProgress - 0.1);
+    }
+
+    updateBossBar();
+
+    if (pigState.bossProgress >= 100) {
+        endPigGame(true);
+    } else if (pigState.bossProgress <= 0) {
+        endPigGame(false);
+    }
+}
+
+function updateBossBar() {
+    const playerProg = Math.floor(pigState.bossProgress);
+    const enemyProg = 100 - playerProg;
+    
+    document.getElementById('playerBar').style.width = playerProg + '%';
+    document.getElementById('enemyBar').style.width = enemyProg + '%';
+    document.getElementById('playerProgress').textContent = playerProg;
+    document.getElementById('enemyProgress').textContent = enemyProg;
+}
+
+function gameLoop() {
+    if (gameMode === 'human' && humanState.isPlaying) {
+        updateHumanMode();
+        drawHumanMode();
+    } else if (gameMode === 'pig' && pigState.isPlaying) {
+        updatePigMode();
+        drawPigMode();
+    } else {
+        drawSkyBackground();
+        drawClouds();
+    }
+    
+    requestAnimationFrame(gameLoop);
+}
+
+canvas.addEventListener('click', (e) => {
+    if (gameMode !== 'human' || !humanState.isPlaying || humanState.ammo <= 0) return;
+
+    humanState.ammo--;
+    updateHumanHUD();
+    createMuzzleFlash();
+
+    for (let i = humanState.pigs.length - 1; i >= 0; i--) {
+        if (humanState.pigs[i].isHit(e.clientX, e.clientY)) {
+            humanState.score += 10;
+            createHitMarker(e.clientX, e.clientY);
+            humanState.pigs.splice(i, 1);
+            break;
+        }
+    }
+
+    updateHumanHUD();
+});
+
+document.addEventListener('keydown', (e) => {
+    keys[e.key] = true;
+    
+    if (gameMode === 'human' && e.key.toLowerCase() === 'r' && humanState.isPlaying) {
+        humanState.ammo = humanState.maxAmmo;
+        updateHumanHUD();
+    }
+    
+    if (gameMode === 'pig' && pigState.isBossFight && e.key === ' ') {
+        e.preventDefault();
+        // Increased from 1.5 to 2.0 to make spamming more effective
+        pigState.bossProgress = Math.min(100, pigState.bossProgress + 2.0);
+        pigState.lastSpamTime = Date.now();
+        updateBossBar();
+    }
+});
+
+document.addEventListener('keyup', (e) => {
+    keys[e.key] = false;
+});
+
+function createMuzzleFlash() {
+    canvas.style.filter = 'brightness(1.5)';
+    setTimeout(() => {
+        canvas.style.filter = 'brightness(1)';
+    }, 50);
+}
+
+function createHitMarker(x, y) {
+    const marker = document.createElement('div');
+    marker.style.position = 'absolute';
+    marker.style.left = x + 'px';
+    marker.style.top = y + 'px';
+    marker.style.color = '#ff0000';
+    marker.style.fontSize = '40px';
+    marker.style.fontWeight = 'bold';
+    marker.style.pointerEvents = 'none';
+    marker.style.zIndex = '100';
+    marker.textContent = 'X';
+    marker.style.transform = 'translate(-50%, -50%)';
+    document.body.appendChild(marker);
+    
+    setTimeout(() => {
+        marker.remove();
+    }, 300);
+}
+
+document.addEventListener('mousemove', (e) => {
+    const crosshair = document.getElementById('crosshair');
+    crosshair.style.left = e.clientX + 'px';
+    crosshair.style.top = e.clientY + 'px';
+});
+
+function applyCrosshairSettings() {
+    const crosshair = document.getElementById('crosshair');
+    crosshair.className = 'crosshair-' + settings.crosshairStyle;
+    crosshair.innerHTML = '';
+    
+    if (settings.crosshairStyle === 'default' || settings.crosshairStyle === 'cross') {
+        crosshair.innerHTML = `
+            <div class="crosshair-line crosshair-h crosshair-${settings.crosshairColor}"></div>
+            <div class="crosshair-line crosshair-v crosshair-${settings.crosshairColor}"></div>
+        `;
+    } else if (settings.crosshairStyle === 'dot') {
+        crosshair.innerHTML = `<div class="crosshair-dot-center crosshair-${settings.crosshairColor}"></div>`;
+    } else if (settings.crosshairStyle === 'circle') {
+        crosshair.innerHTML = `
+            <div class="crosshair-circle-ring crosshair-${settings.crosshairColor}"></div>
+            <div class="crosshair-line crosshair-h crosshair-${settings.crosshairColor}" style="width: 20px; left: 50%; transform: translateX(-50%);"></div>
+            <div class="crosshair-line crosshair-v crosshair-${settings.crosshairColor}" style="height: 20px; top: 50%; transform: translateY(-50%);"></div>
+        `;
+    }
+}
+
+let timerInterval;
+function startHumanTimer() {
+    timerInterval = setInterval(() => {
+        humanState.timeLeft--;
+        updateHumanHUD();
+        if (humanState.timeLeft <= 0) {
+            endHumanGame();
+        }
+    }, 1000);
+}
+
+function startHumanMode() {
+    gameMode = 'human';
+    const config = humanDifficultyConfig[settings.difficulty];
+    
+    humanState = {
+        score: 0,
+        ammo: config.ammo,
+        maxAmmo: config.ammo,
+        timeLeft: config.timeLimit,
+        pigs: [],
+        isPlaying: true,
+        hearts: 3,
+        escapedPigs: 0
+    };
+
+    document.getElementById('mainMenu').classList.add('hidden');
+    document.getElementById('gameOver').classList.add('hidden');
+    document.getElementById('hud').style.display = 'block';
+    document.getElementById('pigHud').style.display = 'none';
+    document.getElementById('crosshair').style.display = 'block';
+    
+    updateHumanHUD();
+    initClouds();
+    startHumanTimer();
+    applyCrosshairSettings();
+}
+
+function startPigMode() {
+    gameMode = 'pig';
+    const levelConfig = levelConfigs[currentLevel - 1];
+    
+    pigState = {
+        pigX: canvas.width / 2,
+        pigY: canvas.height / 2,
+        pigVelX: 0,
+        pigVelY: 0,
+        health: 100,
+        distance: 0,
+        obstacles: [],
+        isPlaying: true,
+        levelDistance: levelConfig.distance,
+        isBossFight: false,
+        bossProgress: 50,
+        enemySpamRate: 0.15 + (currentLevel * 0.015),
+        lastSpamTime: 0
+    };
+
+    document.getElementById('mainMenu').classList.add('hidden');
+    document.getElementById('levelSelect').classList.add('hidden');
+    document.getElementById('gameOver').classList.add('hidden');
+    document.getElementById('levelComplete').classList.add('hidden');
+    document.getElementById('hud').style.display = 'none';
+    document.getElementById('pigHud').style.display = 'block';
+    document.getElementById('crosshair').style.display = 'none';
+    document.getElementById('bossBar').style.display = 'none';
+    
+    updatePigHUD();
+    initClouds();
+}
+
+function endHumanGame() {
+    humanState.isPlaying = false;
+    clearInterval(timerInterval);
+
+    const reason = humanState.hearts <= 0 ? 'Too many pigs escaped!' : 'Time ran out!';
+
+    document.getElementById('gameOverTitle').textContent = humanState.hearts <= 0 ? 'GAME OVER!' : 'TIME UP!';
+    document.getElementById('gameOverStats').innerHTML = `
+        <p style="font-size: 24px; color: ${humanState.hearts <= 0 ? '#ff6b6b' : 'white'}; margin: 10px 0;">${reason}</p>
+        <p style="font-size: 28px; color: white; margin: 10px 0;">Final Score: <strong>${humanState.score}</strong></p>
+        <p style="font-size: 24px; color: white; margin: 10px 0;">Pigs Shot: <strong>${Math.floor(humanState.score / 10)}</strong></p>
+    `;
+    document.getElementById('gameOver').classList.remove('hidden');
+}
+
+function endPigGame(victory) {
+    pigState.isPlaying = false;
+    document.getElementById('bossBar').style.display = 'none';
+
+    if (victory) {
+        completePigLevel();
+    } else {
+        document.getElementById('gameOverTitle').textContent = 'DEFEATED!';
+        document.getElementById('gameOverStats').innerHTML = `
+            <p style="font-size: 28px; color: white; margin: 10px 0;">Level: <strong>${currentLevel}</strong></p>
+            <p style="font-size: 24px; color: white; margin: 10px 0;">Distance: <strong>${Math.floor(pigState.distance)}m</strong></p>
+            <p style="font-size: 20px; color: #ff6b6b; margin: 10px 0;">${pigState.health <= 0 ? 'You were destroyed by obstacles!' : 'The hunter defeated you!'}</p>
+        `;
+        document.getElementById('gameOver').classList.remove('hidden');
+    }
+}
+
+function completePigLevel() {
+    pigState.isPlaying = false;
+    document.getElementById('bossBar').style.display = 'none';
+    
+    if (currentLevel >= unlockedLevels) {
+        unlockedLevels = Math.min(25, currentLevel + 1);
+        initLevelGrid();
+    }
+    
+    document.getElementById('completedLevel').textContent = currentLevel;
+    
+    if (currentLevel >= 25) {
+        document.getElementById('levelCompleteContent').innerHTML = `
+            <h2 style="color: #00ff88;">🎉 ALL LEVELS COMPLETE! 🎉</h2>
+            <p style="font-size: 28px; margin: 20px 0; color: white;">You defeated the hunter in all 25 levels!</p>
+            <p style="font-size: 24px; color: white;">You are the ultimate pig champion!</p>
+            <div style="text-align: center; margin-top: 30px;">
+                <button class="btn btn-secondary" id="finalMenuBtn">MAIN MENU</button>
+            </div>
+        `;
+        document.getElementById('finalMenuBtn').addEventListener('click', () => {
+            document.getElementById('levelComplete').classList.add('hidden');
+            document.getElementById('mainMenu').classList.remove('hidden');
+        });
+    }
+    
+    document.getElementById('levelComplete').classList.remove('hidden');
+}
+
+document.getElementById('humanCard').addEventListener('click', () => {
+    document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('selected'));
+    document.getElementById('humanCard').classList.add('selected');
+    gameMode = 'human';
+});
+
+document.getElementById('pigCard').addEventListener('click', () => {
+    document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('selected'));
+    document.getElementById('pigCard').classList.add('selected');
+    gameMode = 'pig';
+});
+
+document.getElementById('playBtn').addEventListener('click', () => {
+    if (!gameMode) {
+        alert('Please select a character first!');
+        return;
+    }
+    
+    if (gameMode === 'human') {
+        startHumanMode();
+    } else {
+        document.getElementById('mainMenu').classList.add('hidden');
+        document.getElementById('levelSelect').classList.remove('hidden');
+        initLevelGrid();
+    }
+});
+
+document.getElementById('settingsBtn').addEventListener('click', () => {
+    document.getElementById('mainMenu').classList.add('hidden');
+    document.getElementById('settingsMenu').classList.remove('hidden');
+});
+
+document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+    document.getElementById('settingsMenu').classList.add('hidden');
+    document.getElementById('mainMenu').classList.remove('hidden');
+});
+
+document.getElementById('backToMenuBtn').addEventListener('click', () => {
+    document.getElementById('settingsMenu').classList.add('hidden');
+    document.getElementById('mainMenu').classList.remove('hidden');
+});
+
+document.getElementById('backFromLevelBtn').addEventListener('click', () => {
+    document.getElementById('levelSelect').classList.add('hidden');
+    document.getElementById('mainMenu').classList.remove('hidden');
+});
+
+document.getElementById('restartBtn').addEventListener('click', () => {
+    document.getElementById('gameOver').classList.add('hidden');
+    if (gameMode === 'human') {
+        startHumanMode();
+    } else {
+        startPigMode();
+    }
+});
+
+document.getElementById('mainMenuBtn').addEventListener('click', () => {
+    document.getElementById('gameOver').classList.add('hidden');
+    document.getElementById('mainMenu').classList.remove('hidden');
+});
+
+document.getElementById('nextLevelBtn').addEventListener('click', () => {
+    currentLevel++;
+    if (currentLevel > 25) currentLevel = 1;
+    document.getElementById('levelComplete').classList.add('hidden');
+    startPigMode();
+});
+
+document.getElementById('levelMenuBtn').addEventListener('click', () => {
+    document.getElementById('levelComplete').classList.add('hidden');
+    document.getElementById('levelSelect').classList.remove('hidden');
+    initLevelGrid();
+});
+
+document.getElementById('difficulty').addEventListener('change', (e) => {
+    settings.difficulty = e.target.value;
+});
+
+document.getElementById('crosshairStyle').addEventListener('change', (e) => {
+    settings.crosshairStyle = e.target.value;
+});
+
+document.getElementById('crosshairColor').addEventListener('change', (e) => {
+    settings.crosshairColor = e.target.value;
+});
+
+document.getElementById('pigDifficulty').addEventListener('change', (e) => {
+    settings.pigDifficulty = e.target.value;
+});
+
+window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+});
+
+initClouds();
+gameLoop();
+    </script>
+</body>
+</html>
